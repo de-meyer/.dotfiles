@@ -1,0 +1,43 @@
+# Lima-VM für KI-Agents (Claude Code) – nur die "äußere Form":
+# Hardware, Image und Sicherheitsgrenzen. Was IN der VM passiert,
+# erledigt Ansible (ansible/playbook.yml) direkt nach dem Anlegen.
+#
+# Bewusst OHNE "base:" – es wird keine andere Vorlage nachgeladen,
+# also auch keine Default-Mounts (Home-Verzeichnis).
+#
+# Nicht direkt benutzen, sondern über agent-up (agent-vm.zsh).
+
+vmType: vz
+cpus: 4
+memory: 8GiB
+disk: 50GiB
+
+# Ubuntu 24.04 LTS – "release" zeigt immer auf das aktuelle Build dieser Version
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+  - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+
+# ── Sicherheitsgrenzen ──────────────────────────────────────────────
+
+# Nichts vom Mac einbinden. Das Projekt kommt per "limactl shell --sync" in die VM.
+mounts: []
+
+ssh:
+  # SSH-Keys des Macs NICHT in die VM weiterreichen
+  forwardAgent: false
+  # Keine Public Keys aus ~/.ssh in die VM kopieren
+  loadDotSSHPubKeys: false
+
+# VM darf Dienste auf 127.0.0.1 des Macs nicht erreichen (Lima >= 2.3, nur vz).
+# Meldet deine Lima-Version das Feld als unbekannt: die zwei Zeilen auskommentieren.
+networkOpts:
+  hostLoopback: false
+
+# Kein containerd/nerdctl – für Docker später eine eigene VM
+containerd:
+  system: false
+  user: false
+
+# Keine provision-Skripte: das macht Ansible.

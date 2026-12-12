@@ -1,0 +1,37 @@
+---
+# Entzieht dem VM-User sudo. MUSS die letzte Rolle im Playbook sein.
+# Danach kann weder der Agent noch Ansible root werden – Änderungen gehen
+# nur noch über agent-reset (VM neu bauen).
+
+- name: Sudoers-Einträge für den VM-User finden
+  become: true
+  ansible.builtin.find:
+    paths: /etc/sudoers.d
+    contains: '^{{ ansible_user_id | regex_escape }}\s'
+  register: lockdown_sudoers
+
+- name: VM-User aus Gruppen mit sudo-Rechten entfernen
+  become: true
+  ansible.builtin.command:
+    cmd: "gpasswd -d {{ ansible_user_id }} {{ item }}"
+  loop: [sudo, admin]
+  register: lockdown_gpasswd
+  changed_when: lockdown_gpasswd.rc == 0
+  failed_when: false   # Gruppe existiert nicht oder User ist kein Mitglied – beides ok
+
+# Letzter Schritt mit root-Rechten: danach funktioniert become nicht mehr
+- name: Sudoers-Einträge entfernen
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ lockdown_sudoers.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Prüfen, dass sudo nicht mehr geht
+  ansible.builtin.command:
+    cmd: sudo -n true
+  register: lockdown_sudo_check
+  changed_when: false
+  failed_when: lockdown_sudo_check.rc == 0

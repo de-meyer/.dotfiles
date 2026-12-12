@@ -1,0 +1,16 @@
+---
+# Läuft als normaler VM-User (ohne become): Claude Code landet in ~/.local
+- name: Claude Code installieren (offizieller Installer)
+  ansible.builtin.shell:
+    cmd: set -o pipefail && curl -fsSL https://claude.ai/install.sh | bash
+    executable: /bin/bash
+    creates: "{{ ansible_env.HOME }}/.local/bin/claude"
+
+# /usr/local/bin ist immer im PATH, auch in nicht-interaktiven Shells
+- name: Claude systemweit im PATH verlinken
+  become: true
+  ansible.builtin.file:
+    src: "{{ ansible_env.HOME }}/.local/bin/claude"
+    dest: /usr/local/bin/claude
+    state: link
+    force: true

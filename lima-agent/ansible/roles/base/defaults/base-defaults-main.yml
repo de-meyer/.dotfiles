@@ -1,0 +1,14 @@
+---
+# Pflicht für das Setup
+base_packages_required:
+  - ca-certificates
+  - curl
+  - git
+  - rsync              # für "limactl shell --sync" in der VM nötig
+  - unattended-upgrades
+
+# Optional – nach Bedarf erweitern oder leeren
+base_packages_extra:
+  - jq
+  - unzip
+  - ripgrep

@@ -1,0 +1,19 @@
+---
+# Provisioniert eine FRISCHE Agent-VM.
+# Nie gegen eine VM ausführen, in der schon ein Agent gearbeitet hat –
+# agent-vm.zsh verhindert das über die Markierung ~/.lima/<vm>/.tainted.
+#
+# Reihenfolge ist Absicht:
+#   1. base     – Pakete aus dem Ubuntu-Archiv
+#   2. claude   – Download aus dem Internet, deshalb möglichst spät
+#   3. lockdown – sudo entziehen, MUSS der letzte Schritt sein
+#                 (danach kann Ansible die VM nicht mehr provisionieren)
+
+- name: Agent-VM provisionieren
+  hosts: all
+  gather_facts: true   # als normaler User: liefert ansible_user_id und ansible_env.HOME
+
+  roles:
+    - base
+    - claude
+    - lockdown

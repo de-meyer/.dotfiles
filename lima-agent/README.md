@@ -1,0 +1,72 @@
+# lima-agent
+
+Wegwerfbare Lima-VM für Claude Code – ohne Zugriff auf Dateien des Macs,
+provisioniert mit Ansible, Agent ohne sudo.
+
+```
+lima-agent/
+├── agent.yaml            # Lima: Hardware, Image, Sicherheitsgrenzen
+├── agent-vm.zsh          # Befehle agent-up, agent-claude, …
+└── ansible/
+    ├── ansible.cfg
+    ├── playbook.yml      # base → claude → lockdown
+    └── roles/
+        ├── base/         # Pakete, automatische Sicherheits-Updates
+        ├── claude/       # Claude Code installieren
+        └── lockdown/     # sudo entziehen (immer zuletzt!)
+```
+
+## Voraussetzungen (einmalig)
+
+```bash
+brew install lima uv
+uv tool install ansible-core      # nur ansible-core, keine Collections nötig
+ansible --version
+```
+
+## Einrichten (einmalig)
+
+```bash
+echo 'source ~/dotfiles/lima-agent/agent-vm.zsh' >> ~/.zshrc   # Pfad anpassen
+source ~/.zshrc
+
+limactl delete --force agent   # alte, per Hand angelegte VM entfernen
+agent-up                       # VM bauen + mit Ansible provisionieren
+agent-check                    # Grenzen prüfen (keine Mounts, kein sudo)
+agent-shell                    # einmalig: claude → /login → beenden
+```
+
+## Alltag
+
+| Befehl | Wirkung |
+|---|---|
+| `agent-up` | VM starten (bzw. anlegen + provisionieren) |
+| `agent-down` | VM stoppen |
+| `agent-claude` | Claude Code im aktuellen Projektordner (Sync-Modus) |
+| `agent-shell` | Shell in der VM |
+| `agent-reset` | VM wegwerfen, neu bauen, neu provisionieren (danach erneut `/login`) |
+| `agent-check` | Zustand und Sicherheitsgrenzen anzeigen |
+
+## Regeln
+
+- **Nur frische VMs werden provisioniert.** `agent-claude` und `agent-shell` markieren die
+  VM als benutzt (`~/.lima/agent/.tainted`). Danach provisioniert nichts mehr –
+  Änderungen am Playbook ⇒ `agent-reset`.
+- **Nie `ansible-playbook` von Hand gegen eine benutzte VM ausführen.**
+- **`lockdown` bleibt die letzte Rolle.** Danach hat weder Agent noch Ansible root.
+- **Beim Zurück-Sync den Diff lesen**, vor allem Build-Dateien, bevor auf dem Mac
+  etwas gebaut oder ausgeführt wird.
+
+## Im Projekt: `.limasyncignore`
+
+```
+.git
+.env
+*.local.yml
+application-local.yml
+node_modules
+build
+.gradle
+```
+
+Hält Zugangsdaten aus der VM fern und verhindert untergeschobene Git-Hooks.
