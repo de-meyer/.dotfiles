@@ -1,35 +1,35 @@
 ---
-# Provisioniert eine FRISCHE Agent-VM.
-# Nie gegen eine VM ausführen, in der schon ein Agent gearbeitet hat –
-# agent-vm.zsh verhindert das über die Markierung ~/.lima/<vm>/.tainted.
+# Provisions a FRESH agent VM.
+# Never run against a VM in which an agent has already worked –
+# agent-vm.zsh prevents this via the marker ~/.lima/<vm>/.tainted.
 #
-# Bewusste Entscheidung: Der VM-User behält sudo (Lima-Standard, NOPASSWD).
-# Die Sicherheitsgrenze ist die VM selbst (keine Mounts, kein Host-Loopback,
-# kein SSH-Agent) – nicht der User darin. Siehe README.
+# Deliberate decision: the VM user keeps sudo (Lima default, NOPASSWD).
+# The security boundary is the VM itself (no mounts, no host loopback,
+# no SSH agent) – not the user inside it. See README.
 #
-#   1. base   – Pakete aus dem Ubuntu-Archiv, Sicherheits-Updates
-#   2. claude – Claude Code installieren + Symlink nach /usr/local/bin
+#   1. base   – packages from the Ubuntu archive, security updates
+#   2. claude – install Claude Code + symlink to /usr/local/bin
 #
-# post_tasks prüfen das Ergebnis unabhängig von den Rollen. So fällt auch auf,
-# wenn eine Rolle leer ist (z. B. tasks/main.yml fehlt oder falsch benannt ist).
+# post_tasks verify the result independently of the roles. This also catches
+# a role that is empty (e.g. tasks/main.yml missing or misnamed).
 
-- name: Agent-VM provisionieren
+- name: Provision agent VM
   hosts: all
-  gather_facts: true   # als normaler User: liefert ansible_facts['user_id'] und ['env']['HOME']
+  gather_facts: true   # as a regular user: provides ansible_facts['user_id'] and ['env']['HOME']
 
   roles:
     - base
     - claude
 
   post_tasks:
-    - name: Prüfen, ob claude erreichbar ist
+    - name: Check that claude is reachable
       ansible.builtin.stat:
         path: /usr/local/bin/claude
-        follow: true   # folgt dem Symlink – existiert nur, wenn Claude Code installiert ist
+        follow: true   # follows the symlink – exists only if Claude Code is installed
       register: verify_claude
 
-    - name: Claude Code muss installiert sein
+    - name: Claude Code must be installed
       ansible.builtin.assert:
         that: verify_claude.stat.exists
-        fail_msg: "/usr/local/bin/claude fehlt oder zeigt ins Leere – Rolle base oder claude ist nicht gelaufen."
+        fail_msg: "/usr/local/bin/claude is missing or dangling – role base or claude did not run."
         quiet: true

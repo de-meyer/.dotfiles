@@ -1,5 +1,5 @@
 ---
-- name: Pakete installieren
+- name: Install packages
   become: true
   ansible.builtin.apt:
     name: "{{ base_packages_required + base_packages_extra }}"
@@ -8,7 +8,7 @@
     cache_valid_time: 3600
     install_recommends: false
 
-- name: Automatische Sicherheits-Updates aktiv
+- name: Enable automatic security updates
   become: true
   ansible.builtin.service:
     name: unattended-upgrades

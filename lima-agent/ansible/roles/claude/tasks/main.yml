@@ -1,14 +1,14 @@
 ---
-# Läuft als normaler VM-User (ohne become): Claude Code landet in ~/.local.
-- name: Claude Code installieren (offizieller Installer)
+# Runs as the regular VM user (without become): Claude Code ends up in ~/.local.
+- name: Install Claude Code (official installer)
   ansible.builtin.shell:
     cmd: set -o pipefail && curl -fsSL https://claude.ai/install.sh | bash
     executable: /bin/bash
     creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/claude"
 
-# /usr/local/bin ist immer im PATH, auch in nicht-interaktiven Shells
-# (z. B. limactl shell --sync . agent claude).
-- name: Claude systemweit im PATH verlinken
+# /usr/local/bin is always in PATH, even in non-interactive shells
+# (e.g. limactl shell --sync . agent claude).
+- name: Link claude into the system-wide PATH
   become: true
   ansible.builtin.file:
     src: "{{ ansible_facts['env']['HOME'] }}/.local/bin/claude"
