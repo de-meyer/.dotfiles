@@ -1,7 +1,7 @@
 # lima-agent
 
 Wegwerfbare Lima-VM für Claude Code – ohne Zugriff auf Dateien des Macs,
-provisioniert mit Ansible, Agent ohne sudo.
+provisioniert mit Ansible.
 
 ```
 lima-agent/
@@ -9,11 +9,10 @@ lima-agent/
 ├── agent-vm.zsh          # Befehle agent-up, agent-claude, …
 └── ansible/
     ├── ansible.cfg
-    ├── playbook.yml      # base → claude → lockdown
+    ├── playbook.yml      # base → claude, danach Prüfung
     └── roles/
         ├── base/         # Pakete, automatische Sicherheits-Updates
-        ├── claude/       # Claude Code installieren
-        └── lockdown/     # sudo entziehen (immer zuletzt!)
+        └── claude/       # Claude Code installieren + Symlink
 ```
 
 ## Voraussetzungen (einmalig)
@@ -32,7 +31,7 @@ source ~/.zshrc
 
 limactl delete --force agent   # alte, per Hand angelegte VM entfernen
 agent-up                       # VM bauen + mit Ansible provisionieren
-agent-check                    # Grenzen prüfen (keine Mounts, kein sudo)
+agent-check                    # Grenzen prüfen (keine Mounts, keine Host-Dateisysteme)
 agent-shell                    # einmalig: claude → /login → beenden
 ```
 
@@ -53,7 +52,10 @@ agent-shell                    # einmalig: claude → /login → beenden
   VM als benutzt (`~/.lima/agent/.tainted`). Danach provisioniert nichts mehr –
   Änderungen am Playbook ⇒ `agent-reset`.
 - **Nie `ansible-playbook` von Hand gegen eine benutzte VM ausführen.**
-- **`lockdown` bleibt die letzte Rolle.** Danach hat weder Agent noch Ansible root.
+- **Der Agent hat sudo in der VM – bewusst.** Die Grenze ist die VM selbst
+  (keine Mounts, kein Zugriff auf Mac-Dienste, kein SSH-Agent). Deshalb:
+  VM als komplett unsicher behandeln, regelmäßig `agent-reset`, und
+  Schutzmaßnahmen (z. B. Netzwerk-Filter) nur außerhalb der VM bauen.
 - **Beim Zurück-Sync den Diff lesen**, vor allem Build-Dateien, bevor auf dem Mac
   etwas gebaut oder ausgeführt wird.
 

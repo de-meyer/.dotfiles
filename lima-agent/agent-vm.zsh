@@ -105,10 +105,10 @@ agent-check() {
   grep -A2 '^mounts' "$state/lima.yaml"
   echo "== Host-Dateisysteme in der VM (erwartet: keine) =="
   limactl shell "$AGENT_VM_NAME" sh -c "mount | grep -iE 'virtiofs|9p|sshfs' || echo keine"
-  echo "== sudo in der VM (erwartet: verweigert) =="
+  echo "== sudo in der VM (bewusst erlaubt, nur zur Info) =="
   if limactl shell "$AGENT_VM_NAME" sudo -n true 2>/dev/null; then
-    echo "⚠️  sudo FUNKTIONIERT noch!"
+    echo "erlaubt – die Sicherheitsgrenze ist die VM selbst"
   else
-    echo "verweigert ✔"
+    echo "nicht verfügbar"
   fi
 }

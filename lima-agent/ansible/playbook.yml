@@ -3,17 +3,33 @@
 # Nie gegen eine VM ausführen, in der schon ein Agent gearbeitet hat –
 # agent-vm.zsh verhindert das über die Markierung ~/.lima/<vm>/.tainted.
 #
-# Reihenfolge ist Absicht:
-#   1. base     – Pakete aus dem Ubuntu-Archiv
-#   2. claude   – Download aus dem Internet, deshalb möglichst spät
-#   3. lockdown – sudo entziehen, MUSS der letzte Schritt sein
-#                 (danach kann Ansible die VM nicht mehr provisionieren)
+# Bewusste Entscheidung: Der VM-User behält sudo (Lima-Standard, NOPASSWD).
+# Die Sicherheitsgrenze ist die VM selbst (keine Mounts, kein Host-Loopback,
+# kein SSH-Agent) – nicht der User darin. Siehe README.
+#
+#   1. base   – Pakete aus dem Ubuntu-Archiv, Sicherheits-Updates
+#   2. claude – Claude Code installieren + Symlink nach /usr/local/bin
+#
+# post_tasks prüfen das Ergebnis unabhängig von den Rollen. So fällt auch auf,
+# wenn eine Rolle leer ist (z. B. tasks/main.yml fehlt oder falsch benannt ist).
 
 - name: Agent-VM provisionieren
   hosts: all
-  gather_facts: true   # als normaler User: liefert ansible_user_id und ansible_env.HOME
+  gather_facts: true   # als normaler User: liefert ansible_facts['user_id'] und ['env']['HOME']
 
   roles:
     - base
     - claude
-    - lockdown
+
+  post_tasks:
+    - name: Prüfen, ob claude erreichbar ist
+      ansible.builtin.stat:
+        path: /usr/local/bin/claude
+        follow: true   # folgt dem Symlink – existiert nur, wenn Claude Code installiert ist
+      register: verify_claude
+
+    - name: Claude Code muss installiert sein
+      ansible.builtin.assert:
+        that: verify_claude.stat.exists
+        fail_msg: "/usr/local/bin/claude fehlt oder zeigt ins Leere – Rolle base oder claude ist nicht gelaufen."
+        quiet: true
