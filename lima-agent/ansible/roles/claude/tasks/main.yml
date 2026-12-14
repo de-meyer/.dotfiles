@@ -1,16 +1,31 @@
 ---
-# Runs as the regular VM user (without become): Claude Code ends up in ~/.local.
-- name: Install Claude Code (official installer)
+# Läuft als normaler VM-User (ohne become): Claude Code landet in ~/.local.
+- name: Claude Code installieren (offizieller Installer)
   ansible.builtin.shell:
     cmd: set -o pipefail && curl -fsSL https://claude.ai/install.sh | bash
     executable: /bin/bash
     creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/claude"
 
-# /usr/local/bin is always in PATH, even in non-interactive shells
-# (e.g. limactl shell --sync . agent claude).
-- name: Link claude into the system-wide PATH
+# /usr/local/bin ist immer im PATH, auch in nicht-interaktiven Shells
+# (z. B. limactl shell --sync . agent claude).
+- name: Claude systemweit im PATH verlinken
   become: true
   ansible.builtin.file:
     src: "{{ ansible_facts['env']['HOME'] }}/.local/bin/claude"
     dest: /usr/local/bin/claude
     state: link
+
+# Fügt den Marketplace bei Bedarf hinzu und installiert das Plugin (User-Scope).
+# Ein zweiter Lauf meldet nur "already installed" – deshalb dann "ok" statt "changed".
+- name: Claude-Code-Plugins installieren
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/claude"
+      - plugin
+      - install
+      - "{{ item }}"
+      - --marketplace
+      - "{{ claude_plugin_marketplace }}"
+  loop: "{{ claude_plugins }}"
+  register: claude_plugin_install
+  changed_when: "'already installed' not in claude_plugin_install.stdout"

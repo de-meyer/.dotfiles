@@ -1,65 +1,74 @@
 # lima-agent
 
-Disposable Lima VM for Claude Code – with no access to the Mac's files,
-provisioned with Ansible.
+Wegwerfbare Lima-VM für Claude Code – ohne Zugriff auf Dateien des Macs,
+provisioniert mit Ansible.
 
 ```
 lima-agent/
-├── agent.yaml            # Lima: hardware, image, security boundaries
-├── agent-vm.zsh          # commands agent-up, agent-claude, …
+├── agent.yaml            # Lima: Hardware, Image, Sicherheitsgrenzen
+├── agent-vm.zsh          # Befehle agent-up, agent-claude, …
 └── ansible/
     ├── ansible.cfg
-    ├── playbook.yml      # base → claude, then verification
+    ├── playbook.yml      # base → claude, danach Prüfung
     └── roles/
-        ├── base/         # packages, automatic security updates
-        └── claude/       # install Claude Code + symlink
+        ├── base/         # Pakete, automatische Sicherheits-Updates
+        └── claude/       # Claude Code + Symlink + Plugins (defaults/main.yml)
 ```
 
-## Prerequisites (one-time)
+## Voraussetzungen (einmalig)
 
 ```bash
 brew install lima uv
-uv tool install ansible-core      # ansible-core only, no collections needed
+uv tool install ansible-core      # nur ansible-core, keine Collections nötig
 ansible --version
 ```
 
-## Setup (one-time)
+## Einrichten (einmalig)
 
 ```bash
-echo 'source ~/dotfiles/lima-agent/agent-vm.zsh' >> ~/.zshrc   # adjust path
+echo 'source ~/dotfiles/lima-agent/agent-vm.zsh' >> ~/.zshrc   # Pfad anpassen
 source ~/.zshrc
 
-limactl delete --force agent   # remove old, manually created VM
-agent-up                       # build VM + provision with Ansible
-agent-check                    # check boundaries (no mounts, no host filesystems)
-agent-shell                    # once: claude → /login → exit
+limactl delete --force agent   # alte, per Hand angelegte VM entfernen
+agent-up                       # VM bauen + mit Ansible provisionieren
+agent-check                    # Grenzen prüfen (keine Mounts, keine Host-Dateisysteme)
+agent-shell                    # einmalig: claude → /login → beenden
 ```
 
-## Daily use
+## Alltag
 
-| Command | Effect |
+| Befehl | Wirkung |
 |---|---|
-| `agent-up` | Start the VM (or create + provision it) |
-| `agent-down` | Stop the VM |
-| `agent-claude` | Claude Code in the current project directory (sync mode) |
-| `agent-shell` | Shell in the VM |
-| `agent-reset` | Throw away the VM, rebuild, reprovision (then `/login` again) |
-| `agent-check` | Show state and security boundaries |
+| `agent-up` | VM starten (bzw. anlegen + provisionieren) |
+| `agent-down` | VM stoppen |
+| `agent-claude` | Claude Code im aktuellen Projektordner (Sync-Modus) |
+| `agent-shell` | Shell in der VM |
+| `agent-reset` | VM wegwerfen, neu bauen, neu provisionieren (danach erneut `/login`) |
+| `agent-check` | Zustand und Sicherheitsgrenzen anzeigen |
 
-## Rules
+## Regeln
 
-- **Only fresh VMs get provisioned.** `agent-claude` and `agent-shell` mark the
-  VM as used (`~/.lima/agent/.tainted`). After that, nothing provisions it anymore –
-  playbook changes ⇒ `agent-reset`.
-- **Never run `ansible-playbook` by hand against a used VM.**
-- **The agent has sudo in the VM – deliberately.** The boundary is the VM itself
-  (no mounts, no access to Mac services, no SSH agent). Therefore:
-  treat the VM as completely untrusted, run `agent-reset` regularly, and
-  build safeguards (e.g. network filters) only outside the VM.
-- **Read the diff when syncing back**, especially build files, before building or
-  running anything on the Mac.
+- **Nur frische VMs werden provisioniert.** `agent-claude` und `agent-shell` markieren die
+  VM als benutzt (`~/.lima/agent/.tainted`). Danach provisioniert nichts mehr –
+  Änderungen am Playbook ⇒ `agent-reset`.
+- **Nie `ansible-playbook` von Hand gegen eine benutzte VM ausführen.**
+- **Der Agent hat sudo in der VM – bewusst.** Die Grenze ist die VM selbst
+  (keine Mounts, kein Zugriff auf Mac-Dienste, kein SSH-Agent). Deshalb:
+  VM als komplett unsicher behandeln, regelmäßig `agent-reset`, und
+  Schutzmaßnahmen (z. B. Netzwerk-Filter) nur außerhalb der VM bauen.
+- **Beim Zurück-Sync den Diff lesen**, vor allem Build-Dateien, bevor auf dem Mac
+  etwas gebaut oder ausgeführt wird.
 
-## In the project: `.limasyncignore`
+## Plugins & Skills
+
+Plugins aus Anthropics offiziellem Marketplace stehen in
+`ansible/roles/claude/defaults/main.yml` (`claude_plugins`) und werden bei jeder
+Provisionierung installiert. Danach `agent-reset`, damit eine frische VM sie bekommt.
+
+Vor dem Hinzufügen prüfen, was ein Plugin mitbringt (Hooks und MCP-Server laufen als Code):
+`claude plugin details <name>`
+
+## Im Projekt: `.limasyncignore`
 
 ```
 .git
@@ -71,4 +80,4 @@ build
 .gradle
 ```
 
-Keeps credentials out of the VM and prevents planted Git hooks.
+Hält Zugangsdaten aus der VM fern und verhindert untergeschobene Git-Hooks.
