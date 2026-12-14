@@ -1,8 +1,8 @@
 ---
-# Plugins für Claude Code, installiert bei jeder Provisionierung.
-# Name ohne @-Suffix; sie kommen aus dem Marketplace unten.
+# Plugins for Claude Code, installed on every provisioning run.
+# Name without @ suffix; they come from the marketplace below.
 claude_plugins:
-  - mattpocock-skills   # https://github.com/mattpocock/skills – nur Skills, keine Hooks/MCP
+  - mattpocock-skills   # https://github.com/mattpocock/skills – skills only, no hooks/MCP
 
-# Anthropics offizieller Marketplace (wird bei Bedarf automatisch hinzugefügt)
+# Anthropic's official marketplace (added automatically if needed)
 claude_plugin_marketplace: anthropics/claude-plugins-official

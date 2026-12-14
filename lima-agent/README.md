@@ -5,13 +5,13 @@ provisioniert mit Ansible.
 
 ```
 lima-agent/
-├── agent.yaml            # Lima: Hardware, Image, Sicherheitsgrenzen
-├── agent-vm.zsh          # Befehle agent-up, agent-claude, …
+├── agent.yaml            # Lima: hardware, image, security boundaries
+├── agent-vm.zsh          # commands agent-up, agent-claude, …
 └── ansible/
     ├── ansible.cfg
-    ├── playbook.yml      # base → claude, danach Prüfung
+    ├── playbook.yml      # base → claude, then verification
     └── roles/
-        ├── base/         # Pakete, automatische Sicherheits-Updates
+        ├── base/         # packages, automatic security updates
         └── claude/       # Claude Code + Symlink + Plugins (defaults/main.yml)
 ```
 
@@ -19,20 +19,20 @@ lima-agent/
 
 ```bash
 brew install lima uv
-uv tool install ansible-core      # nur ansible-core, keine Collections nötig
+uv tool install ansible-core      # ansible-core only, no collections needed
 ansible --version
 ```
 
 ## Einrichten (einmalig)
 
 ```bash
-echo 'source ~/dotfiles/lima-agent/agent-vm.zsh' >> ~/.zshrc   # Pfad anpassen
+echo 'source ~/dotfiles/lima-agent/agent-vm.zsh' >> ~/.zshrc   # adjust path
 source ~/.zshrc
 
-limactl delete --force agent   # alte, per Hand angelegte VM entfernen
-agent-up                       # VM bauen + mit Ansible provisionieren
-agent-check                    # Grenzen prüfen (keine Mounts, keine Host-Dateisysteme)
-agent-shell                    # einmalig: claude → /login → beenden
+limactl delete --force agent   # remove old, manually created VM
+agent-up                       # build VM + provision with Ansible
+agent-check                    # check boundaries (no mounts, no host filesystems)
+agent-shell                    # once: claude → /login → exit
 ```
 
 ## Alltag
